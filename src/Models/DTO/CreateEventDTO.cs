@@ -11,8 +11,8 @@ namespace EventManager.Models.DTO
         public required DateTime StartAt { get; set; }
         [Required(ErrorMessage = "Дата окончания обязательна для заполнения")]
         public required DateTime EndAt { get; set; }
-
-        public required int TotalSeats { get; set; }
+        [Required(ErrorMessage = "Общее количество мест на событие обязательное для заполнения")]
+        public int? TotalSeats { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) 
         {

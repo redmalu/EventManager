@@ -11,16 +11,17 @@ namespace TestEventManager
 {
     public class BookingServiceConcurrencyTests
     {
+        private Event CreateEvent(int totalSeats) => Event.Create("Тестовый", "", new DateTime(2026, 12, 01), new DateTime(2026, 12, 12), totalSeats);
+
         [Fact]
         public async Task CreateBookingAsync_Concurrency_ProtectsFromOverbooking()
         {
-            var eventId = Guid.NewGuid();
-            
-            var eventEntity = new Event(5) { Id = eventId };
+            int totalSeats = 5;
+            Event eventEntity = CreateEvent(totalSeats); 
             var createdBookings = new ConcurrentBag<Booking>();
 
             var mockEventService = new Mock<IEventService>();
-            mockEventService.Setup(s => s.GetEvent(eventId)).Returns(eventEntity);
+            mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
 
             var mockBookingRepository = new Mock<IBookingRepository>();
             mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()))
@@ -32,7 +33,7 @@ namespace TestEventManager
             {
                 try
                 {
-                    var booking = await service.CreateBookingAsync(eventId, CancellationToken.None);
+                    var booking = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
                     return (Booking: booking, Exception: (Exception?)null);
                 }
                 catch (Exception ex)
@@ -46,22 +47,24 @@ namespace TestEventManager
             var successful = results.Where(r => r.Exception == null).ToList();
             var failed = results.Where(r => r.Exception is NoAvailableSeatsException).ToList();
 
-            successful.Count.Should().Be(5, "доступно только 5 мест");
+            successful.Count.Should().Be(totalSeats, "доступно только 5 мест");
             failed.Count.Should().Be(15, "остальные 15 запросов должны быть отклонены");
 
-            createdBookings.Count.Should().Be(5, "в репозиторий должно быть сохранено ровно 5 броней");
+            createdBookings.Count.Should().Be(totalSeats, "в репозиторий должно быть сохранено ровно 5 броней");
             eventEntity.AvailableSeats.Should().Be(0, "все места должны быть исчерпаны");
         }
+
+        
 
         [Fact]
         public async Task CreateBookingAsync_Concurrency_GeneratesUniqueIds()
         {
-            var eventId = Guid.NewGuid();
-            var eventEntity = new Event(10) { Id = eventId };
+            int totalSeats = 10;
+            Event eventEntity = CreateEvent(totalSeats);
             var createdBookings = new ConcurrentBag<Booking>();
 
             var mockEventService = new Mock<IEventService>();
-            mockEventService.Setup(s => s.GetEvent(eventId)).Returns(eventEntity);
+            mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
 
             var mockBookingRepository = new Mock<IBookingRepository>();
             mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()))
@@ -73,7 +76,7 @@ namespace TestEventManager
             {
                 try
                 {
-                    return await service.CreateBookingAsync(eventId, CancellationToken.None);
+                    return await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
                 }
                 catch
                 {
@@ -83,12 +86,12 @@ namespace TestEventManager
 
             var results = (await Task.WhenAll(tasks)).Where(b => b != null).ToList();
 
-            results.Count.Should().Be(10, "все 10 броней должны быть созданы успешно");
+            results.Count.Should().Be(totalSeats, "все 10 броней должны быть созданы успешно");
 
             var ids = results.Select(b => b!.Id).ToList();
             ids.Should().OnlyHaveUniqueItems("каждая бронь должна иметь уникальный Id");
 
-            createdBookings.Count.Should().Be(10);
+            createdBookings.Count.Should().Be(totalSeats);
         }
     }
 }

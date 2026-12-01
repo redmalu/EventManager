@@ -53,14 +53,13 @@ namespace EventManager.Application.Services
 
         public EventInfo CreateEvent(CreateEventDTO eventDTO)
         {
-            var createdEvent = new Event(eventDTO.TotalSeats)
-            {
-                Id = Guid.NewGuid(),
-                Title = eventDTO.Title,
-                Description = eventDTO.Description,
-                StartAt = eventDTO.StartAt,
-                EndAt = eventDTO.EndAt
-            };
+            var createdEvent = Event.Create(
+                eventDTO.Title,
+                eventDTO.Description,
+                eventDTO.StartAt,
+                eventDTO.EndAt,
+                eventDTO.TotalSeats);
+
             _repository.Add(createdEvent);
             return Map(createdEvent);
         }

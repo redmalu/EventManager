@@ -15,12 +15,22 @@ namespace EventManager.Models
         public int AvailableSeats { get; private set; }
         public int ReservedSeats => TotalSeats - AvailableSeats;
 
-        [SetsRequiredMembers]
-        public Event(int totalSeats)
+        private Event(int totalSeats)
         {
             TotalSeats = totalSeats;
             AvailableSeats = totalSeats;
-        }   
+        }
+
+        public static Event Create(string title, string? description, DateTime startAt, DateTime endAt, int? totalSeats)
+        {
+            if (totalSeats == null || totalSeats <= 0)
+                throw new ValidationException("Общее количество мест на событие должно быть больше 0");
+
+            return new Event(totalSeats.Value)
+            { 
+                Id = Guid.NewGuid(), Title = title, Description = description, StartAt = startAt, EndAt = endAt 
+            };
+        }
 
         public bool TryReserveSeats(int count = 1)
         {

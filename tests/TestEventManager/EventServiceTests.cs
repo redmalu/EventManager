@@ -10,13 +10,7 @@ namespace TestEventManager
 {
     public class EventServiceTests
     {
-        // Фиксированные Guid для воспроизводимости тестов
-        private static readonly Guid Id1 = Guid.Parse("00000000-0000-0000-0000-000000000001");
-        private static readonly Guid Id2 = Guid.Parse("00000000-0000-0000-0000-000000000002");
-        private static readonly Guid Id3 = Guid.Parse("00000000-0000-0000-0000-000000000003");
-
-
-
+        
         [Fact]
         [Trait("Category", "GetAll")]
         public void GetAllEvents_WhenRepositoryEmpty_ReturnEmptyList()
@@ -59,10 +53,13 @@ namespace TestEventManager
 
         private static Dictionary<Guid, Event> CreateTestEvents()
         {
-            return new()
+            var event1 = Event.Create("Мероприятие 1", "Описание 1", new DateTime(2026, 11, 25), new DateTime(2027, 01, 25), 20);
+            var event2 = Event.Create("Мероприятие 2", "Описание 2", new DateTime(2026, 10, 15), new DateTime(2026, 12, 15), 30);
+
+            return new Dictionary<Guid, Event>
             {
-                [Id1] = new Event(20) { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026,11,25), EndAt = new DateTime(2027,01,25) },
-                [Id2] = new Event(30) { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026,10,15), EndAt = new DateTime(2026,12,15) }
+                [event1.Id] = event1,
+                [event2.Id] = event2
             };
         }
 
@@ -108,11 +105,15 @@ namespace TestEventManager
 
         private static Dictionary<Guid, Event> Create3MockEvents()
         {
-            return new()
+            var event1 = Event.Create("Мероприятие 1", null, new DateTime(2026, 12, 01), new DateTime(2026, 12, 02), 20);
+            var event2 = Event.Create("Мероприятие 2", null, new DateTime(2026, 12, 10), new DateTime(2026, 12, 22), 30);
+            var event3 = Event.Create("Конференция IT", null, new DateTime(2027, 12, 01), new DateTime(2027, 12, 02), 50);
+
+            return new Dictionary<Guid, Event>
             {
-                [Id1] = new Event(20) { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
-                [Id2] = new Event(30) { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026, 12, 10), EndAt = new DateTime(2026, 12, 22) },
-                [Id3] = new Event(50) { Id = Id3, Title = "Конференция IT", StartAt = new DateTime(2027, 12, 01), EndAt = new DateTime(2027, 12, 02) }
+                [event1.Id] = event1,
+                [event2.Id] = event2,
+                [event3.Id] = event3
             };
         }
 
@@ -165,8 +166,9 @@ namespace TestEventManager
         [Trait("Category", "GetEvent")]
         public void GetEvent_WhenIdExist_ReturnEvent()
         {
-            var expectedId = Id1;
             Dictionary<Guid, Event> list = CreateTestEvents();
+            var expectedId = list.Values.First(a => a.Title == "Мероприятие 1").Id;
+
             var mockRepository = new Mock<IEventRepository>();
             mockRepository.Setup(repo => repo.GetById(It.IsAny<Guid>())).Returns<Guid>(id => list.TryGetValue(id, out var e) ? e : null);
             var eventService = new EventService(mockRepository.Object);
@@ -182,7 +184,7 @@ namespace TestEventManager
         [Trait("Category", "GetEvent")]
         public void GetEvent_WhenIdNotExist_ReturnNull()
         {
-            var expectedId = Id3;
+            var expectedId = Guid.NewGuid();
             Dictionary<Guid, Event> list = CreateTestEvents();
             var mockRepository = new Mock<IEventRepository>();
             mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
@@ -222,14 +224,16 @@ namespace TestEventManager
         [Trait("Category", "UpdateEvent")]
         public void TryUpdateEvent_WhenIdExists_ReturnTrue()
         {
-            var updateId = Id2;
-            var updateEventDTO = new UpdateEventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
             Dictionary<Guid, Event> list = CreateTestEvents();
+            var targetEvent = list.Values.First(a => a.Title == "Мероприятие 2");
+            var targetId = targetEvent.Id;
+            var updateEventDTO = new UpdateEventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
+            
             var repository = MockRepositoryForUpdate(list);
             var eventService = new EventService(repository.Object);
             
-            var result = eventService.TryUpdateEvent(updateId, updateEventDTO);
-            var resultEvent = eventService.GetEventInfo(updateId);
+            var result = eventService.TryUpdateEvent(targetId, updateEventDTO);
+            var resultEvent = eventService.GetEventInfo(targetId);
             result.Should().BeTrue();
             resultEvent.Should().NotBeNull();
             resultEvent.Title.Should().Be("БМК");
@@ -250,7 +254,7 @@ namespace TestEventManager
         [Trait("Category", "UpdateEvent")]
         public void TryUpdateEvent_WhenIdNotExists_ReturnFalse()
         {
-            var updateId = Id3;
+            var updateId = Guid.NewGuid();
             var updateEventDTO = new UpdateEventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
             Dictionary<Guid, Event> list = CreateTestEvents();
 
@@ -273,15 +277,16 @@ namespace TestEventManager
         [Trait("Category", "DeleteEvent")]
         public void TryDeleteEvent_WhenIdExists_ReturnTrue()
         {
-            var deletedId = Id2;
             Dictionary<Guid, Event> events = CreateTestEvents();
+            var targetEvent = events.Values.First(a => a.Title == "Мероприятие 2");
+            var targetId = targetEvent.Id;
 
             var mockRepository = MockRepositoryForDelete(events);
             var eventService = new EventService(mockRepository.Object);
 
-            var result = eventService.TryDeleteEvent(deletedId);
+            var result = eventService.TryDeleteEvent(targetId);
 
-            var resultEvent = eventService.GetEventInfo(deletedId);
+            var resultEvent = eventService.GetEventInfo(targetId);
             result.Should().BeTrue();
             resultEvent.Should().BeNull();
         }
@@ -290,7 +295,7 @@ namespace TestEventManager
         [Trait("Category", "DeleteEvent")]
         public void TryDeleteEvent_WhenIdNotExists_ReturnFalse()
         {
-            var deletedId = Id3;
+            var deletedId = Guid.NewGuid();
             Dictionary<Guid, Event> events = CreateTestEvents();
             Mock<IEventRepository> mockRepository = MockRepositoryForDelete(events);
             var eventService = new EventService(mockRepository.Object);
