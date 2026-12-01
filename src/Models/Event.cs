@@ -1,4 +1,6 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
+using Xunit.Sdk;
 
 namespace EventManager.Models
 {
@@ -9,8 +11,9 @@ namespace EventManager.Models
         public string? Description { get; set; }
         public required DateTime StartAt { get; set; }
         public required DateTime EndAt { get; set; }
-        public required int TotalSeats { get; set; }
-        public int AvailableSeats { get; set; }
+        public int TotalSeats { get; private set; }
+        public int AvailableSeats { get; private set; }
+        public int ReservedSeats => TotalSeats - AvailableSeats;
 
         [SetsRequiredMembers]
         public Event(int totalSeats)
@@ -31,6 +34,21 @@ namespace EventManager.Models
         {
             if (count > 0)
                 AvailableSeats += count;
+        }
+
+        public bool ChangeTotalSeats(int count)
+        {
+            if (count <= 0)
+                throw new ValidationException("Количество доступных мест должно быть больше 0");
+
+            var reserved = ReservedSeats;
+            if (reserved > count)
+                throw new ValidationException("На данныое событие забронировано больше мест, чем новое количество мест");
+
+            var delta = count - TotalSeats;
+            TotalSeats = count;
+            AvailableSeats -= delta;
+            return true;
         }
     }
 }

@@ -55,6 +55,7 @@ namespace EventManager.Infrastructure.Middlewares
         private static int MapStatusCode(Exception ex) => ex switch
         {
             ValidationException => StatusCodes.Status400BadRequest,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
         

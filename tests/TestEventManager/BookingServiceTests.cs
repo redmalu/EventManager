@@ -2,6 +2,7 @@
 using EventManager.Application.Services.Interfaces;
 using EventManager.Data;
 using EventManager.Models;
+using EventManager.Models.DTO;
 using EventManager.Models.Enums;
 using FluentAssertions;
 using Moq;
@@ -33,7 +34,7 @@ namespace TestEventManager
             _eventServiceMock.Setup( a => a.GetEvent(eventId)).Returns(mockEvent);
             var bookingService = new BookingService(_bookingRepositoryMock.Object, _eventServiceMock.Object);
             var cancellationToken = CancellationToken.None;
-            var result = await bookingService.CreateBookingAsync(eventId, cancellationToken);
+            var result = await bookingService.CreateBookingAsync(eventId,cancellationToken);
 
             result.Should().NotBeNull();
             result.Id.Should().NotBe(Guid.Empty);
@@ -56,12 +57,12 @@ namespace TestEventManager
         public async Task CreateBookingAsync_WhenEventFoundAndCallTwice_ReturnTwoNewBookingForEvent()
         {
             var eventId = Guid.NewGuid();
-            Event mockEvent = CreateMockEvent(eventId);
+            var mockEvent = CreateMockEvent(eventId);
             _eventServiceMock.Setup(a => a.GetEvent(eventId)).Returns(mockEvent);
             var bookingService = new BookingService(_bookingRepositoryMock.Object, _eventServiceMock.Object);
             var cancellationToken = CancellationToken.None;
-            var result1 = await bookingService.CreateBookingAsync(eventId, cancellationToken);
-            var result2 = await bookingService.CreateBookingAsync(eventId, cancellationToken);
+            var result1 = await bookingService.CreateBookingAsync(eventId,cancellationToken);
+            var result2 = await bookingService.CreateBookingAsync(eventId,cancellationToken);
 
             result1.Should().NotBeNull();
             result1.Id.Should().NotBe(Guid.Empty);
@@ -86,7 +87,7 @@ namespace TestEventManager
 
         private static Event CreateMockEvent(Guid eventId)
         {
-            return new Event(100) { Id = eventId, Title = "Мероприятие 1", Description = "Концерт", StartAt = new DateTime(2026, 12, 12), EndAt = new DateTime(2026, 12, 13) };
+            return new Event(100) { Id = eventId, Title = "Мероприятие 1", Description = "Концерт", StartAt = new DateTime(2026, 12, 12), EndAt = new DateTime(2026, 12, 13)};
         }
 
         /// <summary>
@@ -98,7 +99,7 @@ namespace TestEventManager
         public async Task CreateBookingAsync_WhenEventNotFound_ReturnException()
         {
             var eventId = Guid.NewGuid();
-            _eventServiceMock.Setup(a => a.GetEvent(eventId)).Returns((Event?)null);
+            _eventServiceMock.Setup(a => a.GetEventInfo(eventId)).Returns((EventInfo?)null);
             var bookingService = new BookingService(_bookingRepositoryMock.Object, _eventServiceMock.Object);
             var cancellationToken = CancellationToken.None;
             var exception = await Assert.ThrowsAsync<ArgumentException>(
