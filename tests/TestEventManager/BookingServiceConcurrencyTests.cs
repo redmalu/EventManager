@@ -33,11 +33,11 @@ namespace TestEventManager
                 try
                 {
                     var booking = await service.CreateBookingAsync(eventId, CancellationToken.None);
-                    return new { Booking = booking, Exception = (Exception?)null };
+                    return (Booking: booking, Exception: (Exception?)null);
                 }
                 catch (Exception ex)
                 {
-                    return new { Booking = (Booking?)null, Exception = ex };
+                    return (Booking: (Booking?)null, Exception: ex);
                 }
             });
 
