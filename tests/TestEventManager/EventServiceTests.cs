@@ -4,7 +4,6 @@ using EventManager.Models;
 using EventManager.Models.DTO;
 using FluentAssertions;
 using Moq;
-using System.Collections.ObjectModel;
 
 namespace TestEventManager
 {
