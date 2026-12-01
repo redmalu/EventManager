@@ -23,7 +23,7 @@ namespace EventManager.Application.Services
                 cancellationToken.ThrowIfCancellationRequested();
                 var @event = _eventService.GetEvent(eventId);
                 if (@event == null)
-                    throw new ArgumentException($"Событие с id = {eventId} не найдено");
+                    throw new NotFoundException($"Событие с id = {eventId} не найдено");
 
                 if (!@event.TryReserveSeats())
                     throw new NoAvailableSeatsException($"No available seats for this event");

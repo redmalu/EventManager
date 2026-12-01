@@ -1,7 +1,7 @@
 ﻿namespace EventManager.Infrastructure.Middlewares
 {
     [Serializable]
-    internal class NoAvailableSeatsException : Exception
+    public class NoAvailableSeatsException : Exception
     {
         public NoAvailableSeatsException()
         {
