@@ -18,14 +18,15 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpPost("events/{id:guid}/book")]
-        [ProducesResponseType(202)]
-        public async Task<IActionResult> PostBooking(Guid id, CancellationToken cancellationToken)
+        [ProducesResponseType(StatusCodes.Status202Accepted)]
+        [ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ProblemDetails))]
+        public async Task<IActionResult> PostBookingAsync(Guid id, CancellationToken cancellationToken)
         {
             try
             {
                 var result = await _bookingService.CreateBookingAsync(id, cancellationToken);
 
-                return AcceptedAtAction(nameof(GetBooking), new { id = result.Id }, new CreatedBookingDTO
+                return AcceptedAtAction(nameof(GetBooking), new { id = result.Id }, new CreatedBooking
                 {
                     EventId = result.EventId,
                     Id = result.Id,

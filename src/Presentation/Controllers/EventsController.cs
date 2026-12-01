@@ -31,7 +31,7 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpGet]
-        public ActionResult<PaginatedResult<Event>> GetAll(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
+        public ActionResult<PaginatedResult<EventInfo>> GetAll(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
         {
             if (page < 1)
                 return GetProblem400("Номер страницы не должен быть меньше 1");
@@ -42,21 +42,21 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Event> Get(Guid id)
+        public ActionResult<EventInfo> Get(Guid id)
         {
-            var _event = _eventService.GetEvent(id);
+            var _event = _eventService.GetEventInfo(id);
             return _event == null ? GetProblem404(id) : Ok(_event);
         }
 
         [HttpPost]
-        public IActionResult Post(EventDTO eventDTO) 
+        public IActionResult Post(CreateEventDTO eventDTO) 
         {
             var currentEvent = _eventService.CreateEvent(eventDTO);
             return CreatedAtAction(nameof(Get), new { id = currentEvent.Id }, currentEvent);
         }
         
         [HttpPut("{id}")]
-        public IActionResult Put(Guid id, EventDTO eventDTO) 
+        public IActionResult Put(Guid id, UpdateEventDTO eventDTO) 
         {
             var result = _eventService.TryUpdateEvent(id, eventDTO);
             return result ? NoContent() : GetProblem404(id);

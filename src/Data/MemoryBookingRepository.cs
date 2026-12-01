@@ -12,6 +12,10 @@ namespace EventManager.Data
 
         public List<Booking> GetAll() => [.. _dictionary.Values];
 
+        public List<Booking> GetPending()
+        {
+            return [.. _dictionary.Values.Where(a => a.Status == BookingStatus.Pending)];
+        }
         public List<Booking> GetByEventId(Guid eventId) =>
             [.. _dictionary.Values.Where(a => a.EventId == eventId).OrderBy(a => a.CreatedAt)];
 
@@ -42,6 +46,7 @@ namespace EventManager.Data
     {
         public Booking? Get(Guid id);
         public List<Booking> GetAll();
+        public List<Booking> GetPending();
         public List<Booking> GetByEventId(Guid eventId);
         public bool Add(Booking booking);
         public bool Update(Booking booking);

@@ -25,7 +25,7 @@ namespace TestEventManager
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
 
-            mockRepository.Setup(repo => repo.GetAll()).Returns(new ReadOnlyCollection<Event>(new List<Event>()));
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(new List<Event>().AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize);
@@ -45,7 +45,7 @@ namespace TestEventManager
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
             Dictionary<Guid, Event> list = CreateTestEvents();
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize);
@@ -61,8 +61,8 @@ namespace TestEventManager
         {
             return new()
             {
-                [Id1] = new Event { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026,11,25), EndAt = new DateTime(2027,01,25) },
-                [Id2] = new Event { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026,10,15), EndAt = new DateTime(2026,12,15) }
+                [Id1] = new Event(20) { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026,11,25), EndAt = new DateTime(2027,01,25) },
+                [Id2] = new Event(30) { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026,10,15), EndAt = new DateTime(2026,12,15) }
             };
         }
 
@@ -74,13 +74,8 @@ namespace TestEventManager
             int pageSize = 10;
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
-            Dictionary<Guid, Event> list = new()
-            {
-                [Id1] = new Event { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
-                [Id2] = new Event { Id = Id2, Title = "Мероприятие 2", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) },
-                [Id3] = new Event { Id = Id3, Title = "Конференция IT", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) }
-            };
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            Dictionary<Guid, Event> list = Create3MockEvents();
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize, title: title);
@@ -99,13 +94,8 @@ namespace TestEventManager
             int pageSize = 10;
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
-            Dictionary<Guid, Event> list = new()
-            {
-                [Id1] = new Event { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
-                [Id2] = new Event { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026, 12, 10), EndAt = new DateTime(2026, 12, 22) },
-                [Id3] = new Event { Id = Id3, Title = "Конференция IT", StartAt = new DateTime(2027, 12, 01), EndAt = new DateTime(2027, 12, 02) }
-            };
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            Dictionary<Guid, Event> list = Create3MockEvents();
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize, from: from);
@@ -116,6 +106,16 @@ namespace TestEventManager
                 e.StartAt.Should().BeAfter(from));
         }
 
+        private static Dictionary<Guid, Event> Create3MockEvents()
+        {
+            return new()
+            {
+                [Id1] = new Event(20) { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
+                [Id2] = new Event(30) { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026, 12, 10), EndAt = new DateTime(2026, 12, 22) },
+                [Id3] = new Event(50) { Id = Id3, Title = "Конференция IT", StartAt = new DateTime(2027, 12, 01), EndAt = new DateTime(2027, 12, 02) }
+            };
+        }
+
         [Fact]
         [Trait("Category", "GetAll")]
         public void GetAllEvents_FilteredByEndAt_ReturnsEvents()
@@ -124,13 +124,8 @@ namespace TestEventManager
             int pageSize = 10;
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
-            Dictionary<Guid, Event> list = new()
-            {
-                [Id1] = new Event { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
-                [Id2] = new Event { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026, 12, 10), EndAt = new DateTime(2026, 12, 22) },
-                [Id3] = new Event { Id = Id3, Title = "Конференция IT", StartAt = new DateTime(2027, 12, 01), EndAt = new DateTime(2027, 12, 02) }
-            };
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            Dictionary<Guid, Event> list = Create3MockEvents();
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize, to: to);
@@ -151,13 +146,8 @@ namespace TestEventManager
             int pageSize = 10;
             int page = 1;
             var mockRepository = new Mock<IEventRepository>();
-            Dictionary<Guid, Event> list = new()
-            {
-                [Id1] = new Event { Id = Id1, Title = "Мероприятие 1", StartAt = new DateTime(2026, 12, 01), EndAt = new DateTime(2026, 12, 02) },
-                [Id2] = new Event { Id = Id2, Title = "Мероприятие 2", StartAt = new DateTime(2026, 12, 10), EndAt = new DateTime(2026, 12, 22) },
-                [Id3] = new Event { Id = Id3, Title = "Конференция IT", StartAt = new DateTime(2027, 12, 01), EndAt = new DateTime(2027, 12, 02) }
-            };
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            Dictionary<Guid, Event> list = Create3MockEvents();
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.GetAllEvents(page, pageSize, from: from, to: to);
@@ -181,7 +171,7 @@ namespace TestEventManager
             mockRepository.Setup(repo => repo.GetById(It.IsAny<Guid>())).Returns<Guid>(id => list.TryGetValue(id, out var e) ? e : null);
             var eventService = new EventService(mockRepository.Object);
 
-            var result = eventService.GetEvent(expectedId);
+            var result = eventService.GetEventInfo(expectedId);
 
             result.Should().NotBeNull();
             result.Id.Should().Be(expectedId);
@@ -195,10 +185,10 @@ namespace TestEventManager
             var expectedId = Id3;
             Dictionary<Guid, Event> list = CreateTestEvents();
             var mockRepository = new Mock<IEventRepository>();
-            mockRepository.Setup(repo => repo.GetAll()).Returns(list.Values.ToList().AsReadOnly());
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(list.Values.AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
-            var result = eventService.GetEvent(expectedId);
+            var result = eventService.GetEventInfo(expectedId);
 
             result.Should().BeNull();
         }
@@ -208,16 +198,17 @@ namespace TestEventManager
         public void CreateEvent_ReturnEvent()
         {
             string expectedTitle = "Конференция IT";
-            EventDTO eventDTO = new()
+            CreateEventDTO eventDTO = new()
             {
                 Title = expectedTitle,
                 Description = "Большая конфа",
                 StartAt = new DateTime(2026, 11, 01),
-                EndAt = new DateTime(2026, 12, 01)
+                EndAt = new DateTime(2026, 12, 01),
+                TotalSeats = 100
             };
 
             var mockRepository = new Mock<IEventRepository>();
-            mockRepository.Setup(repo => repo.GetAll()).Returns([]);
+            mockRepository.Setup(repo => repo.GetAllQuery()).Returns(new List<Event>().AsQueryable());
             var eventService = new EventService(mockRepository.Object);
 
             var result = eventService.CreateEvent(eventDTO);
@@ -232,23 +223,26 @@ namespace TestEventManager
         public void TryUpdateEvent_WhenIdExists_ReturnTrue()
         {
             var updateId = Id2;
-            var updateEventDTO = new EventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
+            var updateEventDTO = new UpdateEventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
             Dictionary<Guid, Event> list = CreateTestEvents();
             var repository = MockRepositoryForUpdate(list);
             var eventService = new EventService(repository.Object);
             
             var result = eventService.TryUpdateEvent(updateId, updateEventDTO);
-            var resultEvent = eventService.GetEvent(updateId);
+            var resultEvent = eventService.GetEventInfo(updateId);
             result.Should().BeTrue();
             resultEvent.Should().NotBeNull();
             resultEvent.Title.Should().Be("БМК");
+            resultEvent.TotalSeats.Should().Be(30);
+            resultEvent.AvailableSeats.Should().Be(30);
+            repository.Verify(repo => repo.Update(It.IsAny<Event>()), Times.Once);
         }
 
         private static Mock<IEventRepository> MockRepositoryForUpdate(Dictionary<Guid, Event> list)
         {
             var mockRepository = new Mock<IEventRepository>();
             mockRepository.Setup(repo => repo.GetById(It.IsAny<Guid>())).Returns<Guid>(id => list.TryGetValue(id, out var e) ? e : null);
-
+            mockRepository.Setup(repo => repo.Update(It.IsAny<Event>()));
             return mockRepository;
         }
 
@@ -257,7 +251,7 @@ namespace TestEventManager
         public void TryUpdateEvent_WhenIdNotExists_ReturnFalse()
         {
             var updateId = Id3;
-            var updateEventDTO = new EventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
+            var updateEventDTO = new UpdateEventDTO() { Title = "БМК", StartAt = DateTime.Today, EndAt = DateTime.Today.AddMonths(1) };
             Dictionary<Guid, Event> list = CreateTestEvents();
 
             var repository = MockRepositoryForUpdate(list);
@@ -287,7 +281,7 @@ namespace TestEventManager
 
             var result = eventService.TryDeleteEvent(deletedId);
 
-            var resultEvent = eventService.GetEvent(deletedId);
+            var resultEvent = eventService.GetEventInfo(deletedId);
             result.Should().BeTrue();
             resultEvent.Should().BeNull();
         }

@@ -2,7 +2,6 @@
 using EventManager.Data;
 using EventManager.Models;
 using EventManager.Models.DTO;
-using System.Collections;
 
 namespace EventManager.Application.Services
 {
@@ -12,21 +11,25 @@ namespace EventManager.Application.Services
         public EventService(IEventRepository repository) 
         {
             _repository = repository;
-            
         }
 
         public Event? GetEvent(Guid id)
         {
-            return _repository.GetById(id); 
+            return _repository.GetById(id);
         }
 
-        public PaginatedResult<Event> GetAllEvents(int page, int pageSize, string? title = null, DateTime? from = null, DateTime? to = null)
+        public EventInfo? GetEventInfo(Guid id)
         {
-            IEnumerable<Event> filtered = _repository.GetAll();
+            var curEvent = GetEvent(id);
+            return curEvent != null ? Map(curEvent) : null; 
+        }
+
+        public PaginatedResult<EventInfo> GetAllEvents(int page, int pageSize, string? title = null, DateTime? from = null, DateTime? to = null)
+        {
+            var filtered = _repository.GetAllQuery();
 
             if (!string.IsNullOrEmpty(title))
             {
-                title = title.ToLowerInvariant();
                 filtered = filtered.Where(ev => ev.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
             }
 
@@ -36,10 +39,11 @@ namespace EventManager.Application.Services
             if(to != null)
                 filtered = filtered.Where(ev => ev.EndAt <= to);
 
-            int totalCount = filtered.Count();            
-            return new PaginatedResult<Event>
+            var list = filtered.ToList();
+            int totalCount = list.Count;
+            return new PaginatedResult<EventInfo>
             {
-                Items = [.. filtered.Skip((page - 1) * pageSize).Take(pageSize)],
+                Items = [.. list.Skip((page - 1) * pageSize).Take(pageSize).Select(a => Map(a))],
                 Page = page,
                 PageSize = pageSize,
                 TotalCount = totalCount,
@@ -47,9 +51,9 @@ namespace EventManager.Application.Services
             };
         }
 
-        public Event CreateEvent(EventDTO eventDTO)
+        public EventInfo CreateEvent(CreateEventDTO eventDTO)
         {
-            var createdEvent = new Event()
+            var createdEvent = new Event(eventDTO.TotalSeats)
             {
                 Id = Guid.NewGuid(),
                 Title = eventDTO.Title,
@@ -58,12 +62,26 @@ namespace EventManager.Application.Services
                 EndAt = eventDTO.EndAt
             };
             _repository.Add(createdEvent);
-            return createdEvent;
+            return Map(createdEvent);
         }
 
-        public bool TryUpdateEvent(Guid id, EventDTO eventDTO)
+        private EventInfo Map(Event curEvent)
         {
-            var existingEvent = GetEvent(id);
+            return new EventInfo
+            {
+                Id = curEvent.Id,
+                Title = curEvent.Title,
+                Description = curEvent.Description,
+                StartAt = curEvent.StartAt,
+                EndAt = curEvent.EndAt,
+                TotalSeats = curEvent.TotalSeats,
+                AvailableSeats = curEvent.AvailableSeats
+            };
+        }
+
+        public bool TryUpdateEvent(Guid id, UpdateEventDTO eventDTO)
+        {
+            var existingEvent = _repository.GetById(id);
             if (existingEvent == null)
                 return false;
 
@@ -75,13 +93,14 @@ namespace EventManager.Application.Services
             return true;
         }
 
+        public void Update(Event @event)
+        {
+             _repository.Update(@event);
+        }
+
         public bool TryDeleteEvent(Guid id)
         {
-            var existingEvent = GetEvent(id);
-            if (existingEvent == null)
-                return false;
-            _repository.Remove(id);
-            return true;
+            return _repository.Remove(id);
         }
     }
 }
