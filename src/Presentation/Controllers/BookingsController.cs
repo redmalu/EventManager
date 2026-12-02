@@ -35,14 +35,6 @@ namespace EventManager.Presentation.Controllers
                     Status = result.Status.ToString()
                 });
             }
-            //catch (NotFoundException ex)
-            //{
-            //    _logger.LogWarning(ex, "Не удалось создать бронь для события {eventId}", id);
-            //    return Problem(
-            //        detail: ex.Message,
-            //        statusCode: StatusCodes.Status404NotFound,
-            //        title: "Событие не найдено");
-            //}
             catch (OperationCanceledException)
             {
                 _logger.LogInformation($"Создание брони для события {id} отменено");
