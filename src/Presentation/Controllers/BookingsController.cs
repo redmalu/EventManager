@@ -1,4 +1,5 @@
 ﻿using EventManager.Application.Services.Interfaces;
+using EventManager.Infrastructure.Middlewares;
 using EventManager.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,6 +20,7 @@ namespace EventManager.Presentation.Controllers
 
         [HttpPost("events/{id:guid}/book")]
         [ProducesResponseType(StatusCodes.Status202Accepted)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ProblemDetails))]
         public async Task<IActionResult> PostBookingAsync(Guid id, CancellationToken cancellationToken)
         {
@@ -33,14 +35,14 @@ namespace EventManager.Presentation.Controllers
                     Status = result.Status.ToString()
                 });
             }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Не удалось создать бронь для события {eventId}", id);
-                return Problem(
-                    detail: ex.Message,
-                    statusCode: StatusCodes.Status404NotFound,
-                    title: "Событие не найдено");
-            }
+            //catch (NotFoundException ex)
+            //{
+            //    _logger.LogWarning(ex, "Не удалось создать бронь для события {eventId}", id);
+            //    return Problem(
+            //        detail: ex.Message,
+            //        statusCode: StatusCodes.Status404NotFound,
+            //        title: "Событие не найдено");
+            //}
             catch (OperationCanceledException)
             {
                 _logger.LogInformation($"Создание брони для события {id} отменено");
