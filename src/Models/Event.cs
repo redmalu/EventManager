@@ -34,16 +34,22 @@ namespace EventManager.Models
 
         public bool TryReserveSeats(int count = 1)
         {
+            if (count <= 0)
+                return false;
+
             if (AvailableSeats < count)
                 return false;
             AvailableSeats -= count;
             return true;
         }
 
-        public void ReleaseSeats(int count = 1)
+        public bool ReleaseSeats(int count = 1)
         {
-            if (count > 0)
-                AvailableSeats += count;
+            if (count <= 0 || ReservedSeats < count)
+                return false;
+
+            AvailableSeats += count;
+            return true;
         }
 
         public bool ChangeTotalSeats(int count)
@@ -53,7 +59,7 @@ namespace EventManager.Models
 
             var reserved = ReservedSeats;
             if (reserved > count)
-                throw new ValidationException("На данныое событие забронировано больше мест, чем новое количество мест");
+                throw new ValidationException("На данное событие забронировано больше мест, чем новое количество мест");
 
             var delta = count - TotalSeats;
             TotalSeats = count;

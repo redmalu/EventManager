@@ -43,6 +43,8 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpGet("bookings/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetBooking(Guid id, CancellationToken cancellationToken)
         {
             var result = await _bookingService.GetBookingByIdAsync(id, cancellationToken);

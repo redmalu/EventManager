@@ -39,9 +39,10 @@ namespace EventManager.Application
             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
             Event? currentEvent = null;
 
-            await semaphoreSlim.WaitAsync();
+            await semaphoreSlim.WaitAsync(stoppingToken);
             try
             {
+                stoppingToken.ThrowIfCancellationRequested();
                 currentEvent = eventService.GetEvent(booking.EventId);
                 if (currentEvent == null)
                 {
@@ -66,8 +67,8 @@ namespace EventManager.Application
                 bookingRepository.Update(booking);
                 if (currentEvent != null)
                 {
-                    currentEvent.ReleaseSeats();
-                    eventService.Update(currentEvent);
+                    if (currentEvent.ReleaseSeats())
+                        eventService.Update(currentEvent);
                 }
                 logger.LogError(ex, $"Ошибка обработки бронирования {booking.Id}");
             }

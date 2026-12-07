@@ -49,6 +49,8 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+
         public IActionResult Post(CreateEventDTO eventDTO) 
         {
             var currentEvent = _eventService.CreateEvent(eventDTO);
