@@ -23,7 +23,7 @@ namespace TestEventManager
 
         }
 
-        private Event CreateEvent(int totalSeats) => Event.Create("Тестовое мероприятие", null, new DateTime(2026, 11, 11), new DateTime(2027, 01, 01), totalSeats);
+        private static Event CreateEvent(int totalSeats) => Event.Create("Тестовое мероприятие", null, new DateTime(2026, 11, 11), new DateTime(2027, 01, 01), totalSeats);
 
         /// <summary>
         /// создание брони для существующего события — возвращается BookingInfo со статусом Pending;

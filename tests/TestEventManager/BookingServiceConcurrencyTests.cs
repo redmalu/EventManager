@@ -11,7 +11,7 @@ namespace TestEventManager
 {
     public class BookingServiceConcurrencyTests
     {
-        private Event CreateEvent(int totalSeats) => Event.Create("Тестовый", "", new DateTime(2026, 12, 01), new DateTime(2026, 12, 12), totalSeats);
+        private static Event CreateEvent(int totalSeats) => Event.Create("Тестовый", "", new DateTime(2026, 12, 01), new DateTime(2026, 12, 12), totalSeats);
 
         [Fact]
         public async Task CreateBookingAsync_Concurrency_ProtectsFromOverbooking()

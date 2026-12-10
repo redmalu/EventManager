@@ -1,6 +1,7 @@
 ﻿using EventManager.Application.Services.Interfaces;
 using EventManager.Data;
 using EventManager.Models;
+using EventManager.Models.Enums;
 
 namespace EventManager.Application
 {
@@ -9,7 +10,7 @@ namespace EventManager.Application
         private readonly IServiceScopeFactory scopeFactory;
         private readonly ILogger<BookingProcessor> logger;
 
-        private readonly SemaphoreSlim semaphoreSlim = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim semaphoreSlim = new(1, 1);
 
         public BookingProcessor(IServiceScopeFactory scopeFactory, ILogger<BookingProcessor> logger)
         {
@@ -23,54 +24,95 @@ namespace EventManager.Application
             {
                 using (var scope = scopeFactory.CreateScope())
                 {
-                    var bookingRepository = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
-                    var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
-                    var pendingBooking = bookingRepository.GetPending();
-                    var tasks = pendingBooking.Select(booking => ProccessBookingAsync(booking, stoppingToken, bookingRepository, eventService));
-                    await Task.WhenAll(tasks);
+                    try
+                    {
+                        var bookingRepository = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+                        var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
+                        var pendingBooking = bookingRepository.GetPending();
+                        var tasks = pendingBooking.Select(booking => ProccessBookingAsync(booking.Id, stoppingToken, bookingRepository, eventService));
+                        await Task.WhenAll(tasks);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Ошибка при обработке очереди бронирования");
+                    }
                 }
-                await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken);
+
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    throw;
+                }
             }
 
         }
 
-        private async Task ProccessBookingAsync(Booking booking, CancellationToken stoppingToken, IBookingRepository bookingRepository, IEventService eventService)
+        private async Task ProccessBookingAsync(Guid id, CancellationToken stoppingToken, IBookingRepository bookingRepository, IEventService eventService)
         {
             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
-            Event? currentEvent = null;
 
             await semaphoreSlim.WaitAsync(stoppingToken);
             try
             {
-                stoppingToken.ThrowIfCancellationRequested();
-                currentEvent = eventService.GetEvent(booking.EventId);
-                if (currentEvent == null)
+                var booking = bookingRepository.Get(id);
+                if (booking == null || booking.Status != BookingStatus.Pending)
+                    return;
+
+                Event? currentEvent = null;
+                try
                 {
-                    booking.Reject();
+                    stoppingToken.ThrowIfCancellationRequested();
+                    currentEvent = eventService.GetEvent(booking.EventId);
+                    if (currentEvent == null)
+                    {
+                        logger.LogWarning($"Бронирование {booking.Id} отменено, так как событие {booking.EventId} не найдено");
+                        booking.Reject();
+                    }
+                    else
+                    {
+                        booking.Confirm();
+                    }
+
                     bookingRepository.Update(booking);
-                    logger.LogWarning($"Бронирование {booking.Id} отменено, так как событие {booking.EventId} не найдено");
                 }
-                else
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
-                    booking.Confirm();
-                    bookingRepository.Update(booking);
+                    logger.LogInformation($"Обработка бронирования {booking.Id} отменена при остановке сервиса");
+                    throw;
                 }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                logger.LogInformation($"Бронирование {booking.Id} отменено пользователем");
-                throw;
-            }
-            catch (Exception ex)
-            {
-                booking.Reject();
-                bookingRepository.Update(booking);
-                if (currentEvent != null)
+                catch (Exception ex)
                 {
-                    if (currentEvent.ReleaseSeats())
-                        eventService.Update(currentEvent);
+                    logger.LogError(ex, $"Ошибка обработки бронирования {booking.Id}");
+
+                    try
+                    {
+                        booking.Reject();
+                        bookingRepository.Update(booking);
+                    }
+                    catch (Exception rejectEx)
+                    {
+                        logger.LogError(rejectEx, $"Не удалось откатить бронирование {booking.Id} в Reject");
+                    }
+                    if (currentEvent != null)
+                    {
+                        try
+                        {
+                            if (currentEvent.ReleaseSeats())
+                                eventService.Update(currentEvent);
+                        }
+                        catch (Exception releaseEx)
+                        {
+                            logger.LogError(releaseEx, $"Не удалось вернуть места для события {currentEvent.Id} после ошибки брони {booking.Id}");
+                        }
+                    }
                 }
-                logger.LogError(ex, $"Ошибка обработки бронирования {booking.Id}");
             }
             finally
             {

@@ -1,6 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Diagnostics.CodeAnalysis;
-using Xunit.Sdk;
 
 namespace EventManager.Models
 {
@@ -49,21 +47,6 @@ namespace EventManager.Models
                 return false;
 
             AvailableSeats += count;
-            return true;
-        }
-
-        public bool ChangeTotalSeats(int count)
-        {
-            if (count <= 0)
-                throw new ValidationException("Количество доступных мест должно быть больше 0");
-
-            var reserved = ReservedSeats;
-            if (reserved > count)
-                throw new ValidationException("На данное событие забронировано больше мест, чем новое количество мест");
-
-            var delta = count - TotalSeats;
-            TotalSeats = count;
-            AvailableSeats -= delta;
             return true;
         }
     }

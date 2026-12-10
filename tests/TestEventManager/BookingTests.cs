@@ -76,14 +76,15 @@ namespace TestEventManager
         }
 
         [Fact]
-        public void Reject_WhenConfirmed_ShouldThrowInvalidOperationException()
+        public void Reject_WhenConfirmed_ShouldChangeStatusToRejected()
         {
             var booking = Booking.CreatePending(Guid.NewGuid());
             booking.Confirm();
 
-            var act = () => booking.Reject();
+            booking.Reject();
 
-            act.Should().Throw<InvalidOperationException>();
+            booking.Status.Should().Be(BookingStatus.Rejected);
+            booking.ProcessedAt.Should().NotBeNull();
         }
 
         [Fact]
@@ -96,6 +97,8 @@ namespace TestEventManager
 
             act.Should().Throw<InvalidOperationException>();
         }
+
+
     }
 }
 
