@@ -1,4 +1,5 @@
 ﻿using EventManager.Application.Services.Interfaces;
+using EventManager.Infrastructure.Middlewares;
 using EventManager.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,36 +19,32 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpPost("events/{id:guid}/book")]
-        [ProducesResponseType(202)]
-        public async Task<IActionResult> PostBooking(Guid id, CancellationToken cancellationToken)
+        [ProducesResponseType(StatusCodes.Status202Accepted)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ProblemDetails))]
+        public async Task<IActionResult> PostBookingAsync(Guid id, CancellationToken cancellationToken)
         {
             try
             {
                 var result = await _bookingService.CreateBookingAsync(id, cancellationToken);
 
-                return AcceptedAtAction(nameof(GetBooking), new { id = result.Id }, new CreatedBookingDTO
+                return AcceptedAtAction(nameof(GetBooking), new { id = result.Id }, new CreatedBooking
                 {
                     EventId = result.EventId,
                     Id = result.Id,
                     Status = result.Status.ToString()
                 });
             }
-            catch (ArgumentException ex)
+            catch (OperationCanceledException) 
             {
-                _logger.LogWarning(ex, "Не удалось создать бронь для события {eventId}", id);
-                return Problem(
-                    detail: ex.Message,
-                    statusCode: StatusCodes.Status404NotFound,
-                    title: "Событие не найдено");
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogInformation($"Создание брони для события {id} отменено");
+                _logger.LogInformation("Создание брони для события {id} отменено", id);
                 return StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
         }
 
         [HttpGet("bookings/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetBooking(Guid id, CancellationToken cancellationToken)
         {
             var result = await _bookingService.GetBookingByIdAsync(id, cancellationToken);

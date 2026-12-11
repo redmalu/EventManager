@@ -7,17 +7,17 @@ namespace EventManager.Data
     public class MemoryEventRepository : IEventRepository
     {
         private static ConcurrentDictionary<Guid,Event> _events = new ConcurrentDictionary<Guid, Event>();
-        public ReadOnlyCollection<Event> GetAll() => _events.Values.ToList().AsReadOnly();
+        public IQueryable<Event> GetAllQuery() => _events.Values.AsQueryable();
         public Event? GetById(Guid id) => _events.TryGetValue(id, out var e) ? e : null;
         public void Add(Event e) => _events.TryAdd(e.Id, e);
-        public void Update(Event e) => _events.TryUpdate(e.Id, e, _events[e.Id]); 
+        public void Update(Event e) => _events[e.Id] = e;
         public bool Remove(Guid id) => _events.Remove(id, out Event? @event);
 
     }
 
     public interface IEventRepository
     {
-        ReadOnlyCollection<Event> GetAll();
+        IQueryable<Event> GetAllQuery();
         public Event? GetById(Guid id);
         void Add(Event e);
         void Update(Event e);
