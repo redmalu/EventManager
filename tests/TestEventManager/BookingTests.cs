@@ -1,6 +1,7 @@
 ﻿using EventManager.Models;
 using EventManager.Models.Enums;
 using FluentAssertions;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace TestEventManager
 {
@@ -29,6 +30,9 @@ namespace TestEventManager
             booking1.Id.Should().NotBe(booking2.Id);
         }
 
+        /// <summary>
+        /// 
+        /// </summary>
         [Fact]
         public void Confirm_WhenPending_ShouldChangeStatusToConfirmed()
         {
@@ -95,10 +99,11 @@ namespace TestEventManager
 
             var act = () => booking.Reject();
 
-            act.Should().Throw<InvalidOperationException>();
+            act.Should().Throw<InvalidOperationException>($"Нельзя отклонить бронь со статусом {booking.Status}.");
         }
 
-
+       
+       
     }
 }
 

@@ -35,9 +35,9 @@ namespace EventManager.Presentation.Controllers
                     Status = result.Status.ToString()
                 });
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) 
             {
-                _logger.LogInformation($"Создание брони для события {id} отменено");
+                _logger.LogInformation("Создание брони для события {id} отменено", id);
                 return StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
         }

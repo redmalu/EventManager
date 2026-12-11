@@ -23,7 +23,7 @@ namespace TestEventManager
 
         }
 
-        private static Event CreateEvent(int totalSeats) => Event.Create("Тестовое мероприятие", null, new DateTime(2026, 11, 11), new DateTime(2027, 01, 01), totalSeats);
+        private static Event CreateTestEvent(int totalSeats) => Event.Create("Тестовое мероприятие", null, new DateTime(2026, 11, 11), new DateTime(2027, 01, 01), totalSeats);
 
         /// <summary>
         /// создание брони для существующего события — возвращается BookingInfo со статусом Pending;
@@ -34,7 +34,7 @@ namespace TestEventManager
         public async Task CreateBookingAsync_WhenEventFound_ReturnNewBooking()
         {
             var eventId = Guid.NewGuid();
-            var mockEvent = CreateEvent(100);
+            var mockEvent = CreateTestEvent(100);
             _mockEventService.Setup( a => a.GetEvent(eventId)).Returns(mockEvent);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
@@ -60,7 +60,7 @@ namespace TestEventManager
         [Trait("Category", "CreateBookingAsync")]
         public async Task CreateBookingAsync_WhenEventFoundAndCallTwice_ReturnTwoNewBookingForEvent()
         {
-            var mockEvent = CreateEvent(100);
+            var mockEvent = CreateTestEvent(100);
             _mockEventService.Setup(a => a.GetEvent(mockEvent.Id)).Returns(mockEvent);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
@@ -113,10 +113,10 @@ namespace TestEventManager
         /// </summary>
         /// <returns></returns>
         [Fact]
-        public async Task CreateBookingAsync_WhenEventExistsAndHasSeats_SuccsesAndDegreesSeats()
+        public async Task CreateBookingAsync_WhenEventExistsAndHasSeats_SuccessAndDegreesSeats()
         {
             int totalSeats = 10;
-            var eventEntity = CreateEvent(totalSeats);
+            var eventEntity = CreateTestEvent(totalSeats);
             _mockEventService.Setup(q => q.GetEvent(eventEntity.Id)).Returns(eventEntity);
             _mockBookingRepository.Setup(q => q.Add(It.IsAny<Booking>())).Returns(true);
             var cancellationToken = CancellationToken.None;
@@ -140,7 +140,7 @@ namespace TestEventManager
         public async Task CreateBookingAsync_MultipleBookings_UpToLimit_SuccessAndUniqueIds()
         {
             int totalSeats = 2;
-            var eventEntity = CreateEvent(totalSeats);
+            var eventEntity = CreateTestEvent(totalSeats);
 
             _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
             _mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()));
@@ -155,6 +155,30 @@ namespace TestEventManager
             eventEntity.AvailableSeats.Should().Be(0);
         }
 
+        [Fact]
+        public async Task Reject_And_ReleaseSeats_RestoresAvailability()
+        {
+            var eventEntity = CreateTestEvent(1);
+            
+            _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
+            _mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()));
+            var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
+
+            var booking = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
+
+            eventEntity.AvailableSeats.Should().Be(0);
+
+            booking.Reject();
+            booking.Status.Should().Be(BookingStatus.Rejected);
+
+            eventEntity.ReleaseSeats();
+            eventEntity.AvailableSeats.Should().Be(1);
+
+            var booking2 = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
+
+            eventEntity.AvailableSeats.Should().Be(0);
+        }
+
         /// <summary>
         /// После исчерпания мест следующая попытка выбрасывает NoAvailableSeatsException.
         /// </summary>
@@ -164,7 +188,7 @@ namespace TestEventManager
         {
             // Arrange
             int totalSeats = 1;
-            var eventEntity = CreateEvent(totalSeats);
+            var eventEntity = CreateTestEvent(totalSeats);
 
             _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
             var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);

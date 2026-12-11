@@ -20,6 +20,8 @@ namespace EventManager.Application.Services
                 if (!@event.TryReserveSeats())
                     throw new NoAvailableSeatsException($"No available seats for this event");
 
+                _eventService.Update(@event);
+
                 var booking = Booking.CreatePending(eventId);
                 _repository.Add(booking);
 

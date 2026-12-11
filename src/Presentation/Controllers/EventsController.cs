@@ -1,5 +1,4 @@
 ﻿using EventManager.Application.Services.Interfaces;
-using EventManager.Models;
 using EventManager.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,7 +10,6 @@ namespace EventManager.Presentation.Controllers
     public class EventsController : ControllerBase
     {
         private readonly IEventService _eventService;
-        private readonly IBookingService _bookingService;
         private readonly ILogger<EventsController> _logger;
 
         private ObjectResult GetProblem400(string message) => Problem(
@@ -23,10 +21,9 @@ namespace EventManager.Presentation.Controllers
                                 statusCode: StatusCodes.Status404NotFound,
                                 title: "Событие не найдено");
 
-        public EventsController(IEventService eventService, IBookingService bookingService, ILogger<EventsController> logger)
+        public EventsController(IEventService eventService, ILogger<EventsController> logger)
         {
             _eventService = eventService;
-            _bookingService = bookingService;
             _logger = logger;
         }
 
@@ -50,7 +47,6 @@ namespace EventManager.Presentation.Controllers
 
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
-
         public IActionResult Post(CreateEventDTO eventDTO) 
         {
             var currentEvent = _eventService.CreateEvent(eventDTO);

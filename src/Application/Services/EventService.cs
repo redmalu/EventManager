@@ -64,7 +64,7 @@ namespace EventManager.Application.Services
             return Map(createdEvent);
         }
 
-        private EventInfo Map(Event curEvent)
+        private static EventInfo Map(Event curEvent)
         {
             return new EventInfo
             {

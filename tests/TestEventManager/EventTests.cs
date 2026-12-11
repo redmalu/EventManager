@@ -1,5 +1,6 @@
 ﻿using EventManager.Models;
 using FluentAssertions;
+using System.ComponentModel.DataAnnotations;
 
 namespace TestEventManager
 {
@@ -8,6 +9,15 @@ namespace TestEventManager
         private static Event CreateTestEvent(int totalSeats)
         {
             return Event.Create("Тестовое", null, new DateTime(2026, 12, 12), new DateTime(2026, 12, 13), totalSeats);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        public void Create_WhenTotalSeatsZeroOrLess_ReturnException(int totalSeats)
+        {
+            var act = () => CreateTestEvent(totalSeats);
+            act.Should().Throw<ValidationException>().WithMessage("Общее количество мест на событие должно быть больше 0");
         }
 
         [Theory]
@@ -54,13 +64,6 @@ namespace TestEventManager
             curEvent.AvailableSeats.Should().Be(totalSeats);
         }
 
-        //      ReleaseSeats_WhenBookingExists_ReturnsTrue — базовый позитивный
-        //      ReleaseSeats_WhenSuccess_IncreasesAvailableSeats — проверка состояния
-        //      ReleaseSeats_WhenBookingNotFound_ReturnsFalse — базовый негативный
-        //      ReleaseSeats_WhenBookingAlreadyReleased_ReturnsFalse — защита от двойного возврата
-        //      ReleaseSeats_DoesNotExceedTotalCapacity — защита от переполнения
-        //      ReleaseSeats_ConcurrentCalls_DoesNotDoubleRelease — конкурентность
-
         [Fact]
         public void ReleaseSeats_WhenBookingExists_ReturnsTrueAndIncreasesAvailableSeats()
         {
@@ -69,7 +72,7 @@ namespace TestEventManager
             curEvent.TryReserveSeats(totalSeats);
 
             var result = curEvent.ReleaseSeats();
-            
+
             result.Should().BeTrue();
             curEvent.TotalSeats.Should().Be(totalSeats);
             curEvent.AvailableSeats.Should().Be(totalSeats - 1);
@@ -86,5 +89,7 @@ namespace TestEventManager
             result.Should().BeFalse();
             curEvent.AvailableSeats.Should().Be(available);
         }
+
+        
     }
 }
