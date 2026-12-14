@@ -69,7 +69,7 @@ namespace EventManager.Application
                 try
                 {
                     stoppingToken.ThrowIfCancellationRequested();
-                    currentEvent = eventService.GetEvent(booking.EventId);
+                    currentEvent = await eventService.GetEventAsync(booking.EventId);
                     if (currentEvent == null)
                     {
                         logger.LogWarning("Бронирование {bookingId} отменено, так как событие {eventId} не найдено", booking.Id, booking.EventId);
@@ -105,7 +105,7 @@ namespace EventManager.Application
                         try
                         {
                             if (currentEvent.ReleaseSeats())
-                                eventService.Update(currentEvent);
+                                await eventService.UpdateAsync(currentEvent);
                         }
                         catch (Exception releaseEx)
                         {
