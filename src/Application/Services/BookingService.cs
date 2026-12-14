@@ -1,14 +1,15 @@
 ﻿using EventManager.Application.Services.Interfaces;
-using EventManager.Data;
+using EventManager.Data.DataAccess;
 using EventManager.Infrastructure.Middlewares;
 using EventManager.Models;
-using Microsoft.VisualBasic;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventManager.Application.Services
 {
-    public class BookingService(IBookingRepository repository, IEventService eventService) : IBookingService
+    public class BookingService(AppDbContext dbContext, IEventService eventService) : IBookingService
     {
-        private readonly IBookingRepository _repository = repository;
+        //private readonly IBookingRepository _repository = repository;
+        private AppDbContext _context = dbContext;
         private readonly IEventService _eventService = eventService;
         //private static readonly object _locked = new();
         private static SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
@@ -26,7 +27,8 @@ namespace EventManager.Application.Services
                 await _eventService.UpdateAsync(@event);
 
                 var booking = Booking.CreatePending(eventId);
-                _repository.Add(booking);
+                await _context.Bookings.AddAsync(booking, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
 
                 return booking;
             }
@@ -36,10 +38,11 @@ namespace EventManager.Application.Services
             }
         }
 
-        public Task<Booking?> GetBookingByIdAsync(Guid bookingId, CancellationToken cancellationToken)
+        public async Task<Booking?> GetBookingByIdAsync(Guid bookingId, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(_repository.Get(bookingId));
+            //return Task.FromResult(_repository.Get(bookingId));
+            return await _context.Bookings.FirstOrDefaultAsync(a => a.Id == bookingId);
         }
     }
 }
