@@ -29,32 +29,45 @@ namespace EventManager.Infrastructure.Middlewares
 
         private async Task HandleException(HttpContext httpContext, Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception. Method={Method}, Path={Path}, RequestId={RequestId}",
-                httpContext.Request.Method,
-                httpContext.Request.Path,
-                httpContext.Request.Headers["x-request-id"]);
-
             if (httpContext.Response.HasStarted)
             {
                 return;
             }
 
             var statusCode = MapStatusCode(ex);
-            
+
             httpContext.Response.StatusCode = statusCode;
-            httpContext.Response.ContentType = "application/json";
+            httpContext.Response.ContentType = "application/problem+json";
 
             var error = new ProblemDetails
             {
                 Status = statusCode,
                 Detail = statusCode == StatusCodes.Status500InternalServerError ? "" : ex.Message
             };
+
+            if (statusCode == StatusCodes.Status500InternalServerError)
+            {
+                _logger.LogError(ex, "Unhandled exception. Method={Method}, Path={Path}, RequestId={RequestId}",
+                httpContext.Request.Method,
+                httpContext.Request.Path,
+                httpContext.Request.Headers["x-request-id"]);
+            }
+            else
+            {
+                _logger.LogWarning(ex, "Unhandled exception. Method={Method}, Path={Path}, RequestId={RequestId}",
+                httpContext.Request.Method,
+                httpContext.Request.Path,
+                httpContext.Request.Headers["x-request-id"]);
+            }
+
             await httpContext.Response.WriteAsJsonAsync(error);
         }
 
         private static int MapStatusCode(Exception ex) => ex switch
         {
             ValidationException => StatusCodes.Status400BadRequest,
+            NotFoundException => StatusCodes.Status404NotFound,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
         

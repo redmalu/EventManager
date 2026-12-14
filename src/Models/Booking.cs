@@ -35,9 +35,9 @@ namespace EventManager.Models
 
         public void Reject()
         {
-            if (Status != BookingStatus.Pending)
+            if (Status == BookingStatus.Rejected)
                 throw new InvalidOperationException(
-                    $"Нельзя отклонить бронь со статусом {Status}. Ожидается Pending.");
+                    $"Нельзя отклонить бронь со статусом {Status}.");
 
             Status = BookingStatus.Rejected;
             ProcessedAt = DateTime.UtcNow;
