@@ -6,6 +6,7 @@ using EventManager.Models;
 using EventManager.Models.DTO;
 using EventManager.Models.Enums;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -35,7 +36,7 @@ namespace TestEventManager
         {
             var eventId = Guid.NewGuid();
             var mockEvent = CreateTestEvent(100);
-            _mockEventService.Setup( a => a.GetEvent(eventId)).Returns(mockEvent);
+            _mockEventService.Setup( a => a.GetEventAsync(eventId, It.IsAny<CancellationToken>())).ReturnsAsync(mockEvent);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
             var result = await bookingService.CreateBookingAsync(eventId,cancellationToken);
@@ -61,7 +62,7 @@ namespace TestEventManager
         public async Task CreateBookingAsync_WhenEventFoundAndCallTwice_ReturnTwoNewBookingForEvent()
         {
             var mockEvent = CreateTestEvent(100);
-            _mockEventService.Setup(a => a.GetEvent(mockEvent.Id)).Returns(mockEvent);
+            _mockEventService.Setup(a => a.GetEventAsync(mockEvent.Id, It.IsAny<CancellationToken>())).ReturnsAsync(mockEvent);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
             var result1 = await bookingService.CreateBookingAsync(mockEvent.Id, cancellationToken);
@@ -97,7 +98,7 @@ namespace TestEventManager
         public async Task CreateBookingAsync_WhenEventNotFound_ReturnException()
         {
             var eventId = Guid.NewGuid();
-            _mockEventService.Setup(a => a.GetEventInfo(eventId)).Returns((EventInfo?)null);
+            _mockEventService.Setup(a => a.GetEventInfoAsync(eventId, It.IsAny<CancellationToken>())).ReturnsAsync((EventInfo?)null);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
             
@@ -117,8 +118,8 @@ namespace TestEventManager
         {
             int totalSeats = 10;
             var eventEntity = CreateTestEvent(totalSeats);
-            _mockEventService.Setup(q => q.GetEvent(eventEntity.Id)).Returns(eventEntity);
-            _mockBookingRepository.Setup(q => q.Add(It.IsAny<Booking>())).Returns(true);
+            _mockEventService.Setup(q => q.GetEventAsync(eventEntity.Id, It.IsAny<CancellationToken>())).ReturnsAsync(eventEntity);
+            _mockBookingRepository.Setup(q => q.AddAsync(It.IsAny<Booking>())).ReturnsAsync(true);
             var cancellationToken = CancellationToken.None;
             var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var booking = await service.CreateBookingAsync(eventEntity.Id, cancellationToken);
@@ -142,8 +143,8 @@ namespace TestEventManager
             int totalSeats = 2;
             var eventEntity = CreateTestEvent(totalSeats);
 
-            _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
-            _mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()));
+            _mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id, It.IsAny<CancellationToken>())).ReturnsAsync(eventEntity);
+            _mockBookingRepository.Setup(r => r.AddAsync(It.IsAny<Booking>()));
             var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
 
             var booking1 = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
@@ -160,8 +161,8 @@ namespace TestEventManager
         {
             var eventEntity = CreateTestEvent(1);
             
-            _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
-            _mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()));
+            _mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id, It.IsAny<CancellationToken>())).ReturnsAsync(eventEntity);
+            _mockBookingRepository.Setup(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()));
             var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
 
             var booking = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
@@ -190,7 +191,7 @@ namespace TestEventManager
             int totalSeats = 1;
             var eventEntity = CreateTestEvent(totalSeats);
 
-            _mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
+            _mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id, It.IsAny<CancellationToken>())).ReturnsAsync(eventEntity);
             var service = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
 
             var booking1 = await service.CreateBookingAsync(eventEntity.Id, CancellationToken.None);
@@ -211,7 +212,7 @@ namespace TestEventManager
         {
             var eventId = Guid.NewGuid();
             var booking = Booking.CreatePending(eventId); 
-            _mockBookingRepository.Setup(a => a.Get(It.IsAny<Guid>())).Returns(booking);
+            _mockBookingRepository.Setup(a => a.GetAsync(It.IsAny<Guid>())).ReturnsAsync(booking);
             var bookingService = new BookingService(_mockBookingRepository.Object, _mockEventService.Object);
             var cancellationToken = CancellationToken.None;
             var result = await bookingService.GetBookingByIdAsync(booking.Id, cancellationToken);

@@ -39,32 +39,32 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EventInfo>> Get(Guid id)
+        public async Task<ActionResult<EventInfo>> Get(Guid id, CancellationToken cancellationToken)
         {
-            var _event = await _eventService.GetEventInfoAsync(id);
+            var _event = await _eventService.GetEventInfoAsync(id, cancellationToken);
             return _event == null ? GetProblem404(id) : Ok(_event);
         }
 
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
-        public async Task<IActionResult> Post(CreateEventDTO eventDTO) 
+        public async Task<IActionResult> Post(CreateEventDTO eventDTO, CancellationToken cancellationToken) 
         {
-            var currentEvent = await _eventService.CreateEventAsync(eventDTO);
+            var currentEvent = await _eventService.CreateEventAsync(eventDTO, cancellationToken);
             return CreatedAtAction(nameof(Get), new { id = currentEvent.Id }, currentEvent);
         }
         
         [HttpPut("{id}")]
-        public async Task<IActionResult> Put(Guid id, UpdateEventDTO eventDTO) 
+        public async Task<IActionResult> Put(Guid id, UpdateEventDTO eventDTO, CancellationToken cancellationToken) 
         {
-            var result = await _eventService.TryUpdateEventAsync(id, eventDTO);
+            var result = await _eventService.TryUpdateEventAsync(id, eventDTO, cancellationToken);
             return result ? NoContent() : GetProblem404(id);
         }
 
         
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(Guid id) 
+        public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) 
         {
-            var result = await _eventService.TryDeleteEventAsync(id);
+            var result = await _eventService.TryDeleteEventAsync(id, cancellationToken);
             return result ? NoContent() : GetProblem404(id);
         }
     }

@@ -10,30 +10,26 @@ namespace EventManager.Application.Services
     public class EventService : IEventService
     {
         private readonly IEventRepository _repository;
-        private readonly AppDbContext _context;
-        public EventService(IEventRepository repository, AppDbContext dbContext) 
+        public EventService(IEventRepository repository) 
         {
             _repository = repository;
-            _context = dbContext;
         }
 
-        public async Task<Event?> GetEventAsync(Guid id)
+        public async Task<Event?> GetEventAsync(Guid id,CancellationToken cancellationToken)
         {
-            //return _repository.GetById(id);
-            return await _context.Events.FirstOrDefaultAsync(a => a.Id == id);
+            return await _repository.GetByIdAsync(id, cancellationToken);
         }
 
-        public async Task<EventInfo?> GetEventInfoAsync(Guid id)
+        public async Task<EventInfo?> GetEventInfoAsync(Guid id, CancellationToken cancellationToken)
         {
-            var curEvent = await GetEventAsync(id);
+            var curEvent = await GetEventAsync(id, cancellationToken);
             return curEvent != null ? Map(curEvent) : null; 
         }
 
         public async Task<PaginatedResult<EventInfo>> GetAllEventsAsync(int page, int pageSize, string? title = null, DateTime? from = null, DateTime? to = null)
         {
-            //var filtered = _repository.GetAllQuery();
+            var filtered = _repository.GetAllQuery();
 
-            var filtered = _context.Events.AsQueryable();
             if (!string.IsNullOrEmpty(title))
             {
                 filtered = filtered.Where(ev => ev.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
@@ -57,7 +53,7 @@ namespace EventManager.Application.Services
             };
         }
 
-        public async Task<EventInfo> CreateEventAsync(CreateEventDTO eventDTO)
+        public async Task<EventInfo> CreateEventAsync(CreateEventDTO eventDTO, CancellationToken cancellationToken)
         {
             var createdEvent = Event.Create(
                 eventDTO.Title,
@@ -66,9 +62,7 @@ namespace EventManager.Application.Services
                 eventDTO.EndAt,
                 eventDTO.TotalSeats);
 
-            //_repository.Add(createdEvent);
-            await _context.Events.AddAsync(createdEvent);
-            await _context.SaveChangesAsync();
+            await _repository.AddAsync(createdEvent, cancellationToken);
             return Map(createdEvent);
         }
 
@@ -86,10 +80,9 @@ namespace EventManager.Application.Services
             };
         }
 
-        public async Task<bool> TryUpdateEventAsync(Guid id, UpdateEventDTO eventDTO)
+        public async Task<bool> TryUpdateEventAsync(Guid id, UpdateEventDTO eventDTO, CancellationToken cancellationToken)
         {
-            //var existingEvent = _repository.GetById(id);
-            var existingEvent = await _context.Events.FirstOrDefaultAsync(a => a.Id == id);
+            var existingEvent = await _repository.GetByIdAsync(id, cancellationToken);
             if (existingEvent == null)
                 return false;
 
@@ -97,29 +90,21 @@ namespace EventManager.Application.Services
             existingEvent.Description = eventDTO.Description;
             existingEvent.StartAt = eventDTO.StartAt;
             existingEvent.EndAt = eventDTO.EndAt;
-            //_repository.Update(existingEvent);
-            _context.Events.Update(existingEvent);
-            await _context.SaveChangesAsync();
+            
+            await _repository.UpdateAsync(existingEvent, cancellationToken);
             return true;
         }
 
-        public async Task UpdateAsync(Event @event)
+        public async Task UpdateAsync(Event @event, CancellationToken cancellationToken)
         {
-            // _repository.Update(@event);
-            _context.Update(@event);
-            await _context.SaveChangesAsync();
+            await _repository.UpdateAsync(@event, cancellationToken);
         }
 
-        public async Task<bool> TryDeleteEventAsync(Guid id)
+        public async Task<bool> TryDeleteEventAsync(Guid id, CancellationToken cancellationToken)
         {
-            //   return _repository.Remove(id);
-            var e = _context.Events.FirstOrDefault(a => a.Id == id);
-            if (e == null)
-                return false;
-
-            _context.Remove(e);
-            await _context.SaveChangesAsync();
-            return true;
+            return await _repository.RemoveAsync(id,cancellationToken);
         }
+
+        
     }
 }

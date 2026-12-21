@@ -21,7 +21,7 @@ namespace TestEventManager
             var createdBookings = new ConcurrentBag<Booking>();
 
             var mockEventService = new Mock<IEventService>();
-            mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
+            mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id,CancellationToken.None)).Returns(Task.FromResult(eventEntity));
 
             var mockBookingRepository = new Mock<IBookingRepository>();
             mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()))
@@ -67,7 +67,7 @@ namespace TestEventManager
                 var createdBookings = new ConcurrentBag<Booking>();
 
                 var mockEventService = new Mock<IEventService>();
-                mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
+                mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id, CancellationToken.None)).Returns(Task.FromResult(eventEntity));
 
                 var mockBookingRepository = new Mock<IBookingRepository>();
                 mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()))
@@ -110,7 +110,7 @@ namespace TestEventManager
             var createdBookings = new ConcurrentBag<Booking>();
 
             var mockEventService = new Mock<IEventService>();
-            mockEventService.Setup(s => s.GetEvent(eventEntity.Id)).Returns(eventEntity);
+            mockEventService.Setup(s => s.GetEventAsync(eventEntity.Id, CancellationToken.None)).Returns(Task.FromResult(eventEntity));
 
             var mockBookingRepository = new Mock<IBookingRepository>();
             mockBookingRepository.Setup(r => r.Add(It.IsAny<Booking>()))

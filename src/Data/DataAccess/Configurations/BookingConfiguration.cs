@@ -8,8 +8,9 @@ namespace EventManager.Data.DataAccess.Configurations
     {
         public void Configure(EntityTypeBuilder<Booking> builder)
         {
-            builder.ToTable("bookings", "catalog");
+            builder.ToTable("bookings");
             builder.HasKey(b  => b.Id);
+            
             builder.Property(b => b.Id)
                 .IsRequired()
                 .ValueGeneratedNever();
@@ -19,7 +20,8 @@ namespace EventManager.Data.DataAccess.Configurations
 
             builder.HasOne(a => a.Event)
                 .WithMany(a => a.Bookings)
-                .HasForeignKey(a => a.EventId);
+                .HasForeignKey(a => a.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
 
         }
     }
