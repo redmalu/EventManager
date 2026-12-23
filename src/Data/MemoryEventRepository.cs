@@ -49,7 +49,7 @@ namespace EventManager.Data
 
         public async Task UpdateAsync(Event e, CancellationToken cancellationToken)
         {
-            _context.Events.Update(e);
+            //_context.Events.Update(e);
             await _context.SaveChangesAsync(cancellationToken);
         }
 

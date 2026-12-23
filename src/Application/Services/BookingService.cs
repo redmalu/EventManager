@@ -10,7 +10,7 @@ namespace EventManager.Application.Services
         private readonly IBookingRepository _repository = repository;
         
         private readonly IEventService _eventService = eventService;
-        //private static readonly object _locked = new();
+        
         private static SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
 
         public async Task<Booking> CreateBookingAsync(Guid eventId, CancellationToken cancellationToken)
@@ -40,7 +40,6 @@ namespace EventManager.Application.Services
         {
             cancellationToken.ThrowIfCancellationRequested();
             return await _repository.GetAsync(bookingId, cancellationToken);
-            //return await _context.Bookings.FirstOrDefaultAsync(a => a.Id == bookingId);
         }
     }
 }

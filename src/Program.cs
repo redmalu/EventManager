@@ -25,10 +25,6 @@ builder.Services.AddHostedService<BookingProcessor>();
 
 builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy => // Первым аргументом указывается название политики
@@ -39,21 +35,18 @@ builder.Services.AddCors(options =>
     });
 });
 builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
 }
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
 
-app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+app.MapOpenApi();
+app.UseSwaggerUI(c => c.SwaggerEndpoint("/openapi/v1.json", "Open Api V1"));
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");

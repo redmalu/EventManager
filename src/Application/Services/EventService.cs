@@ -53,13 +53,13 @@ namespace EventManager.Application.Services
             };
         }
 
-        public async Task<EventInfo> CreateEventAsync(CreateEventDTO eventDTO, CancellationToken cancellationToken)
+        public async Task<EventInfo> CreateEventAsync(CreateEvent eventDTO, CancellationToken cancellationToken)
         {
             var createdEvent = Event.Create(
                 eventDTO.Title,
                 eventDTO.Description,
-                eventDTO.StartAt,
-                eventDTO.EndAt,
+                eventDTO.StartAt.ToUniversalTime(),
+                eventDTO.EndAt.ToUniversalTime(),
                 eventDTO.TotalSeats);
 
             await _repository.AddAsync(createdEvent, cancellationToken);
@@ -80,7 +80,7 @@ namespace EventManager.Application.Services
             };
         }
 
-        public async Task<bool> TryUpdateEventAsync(Guid id, UpdateEventDTO eventDTO, CancellationToken cancellationToken)
+        public async Task<bool> TryUpdateEventAsync(Guid id, UpdateEvent eventDTO, CancellationToken cancellationToken)
         {
             var existingEvent = await _repository.GetByIdAsync(id, cancellationToken);
             if (existingEvent == null)
@@ -88,8 +88,8 @@ namespace EventManager.Application.Services
 
             existingEvent.Title = eventDTO.Title;
             existingEvent.Description = eventDTO.Description;
-            existingEvent.StartAt = eventDTO.StartAt;
-            existingEvent.EndAt = eventDTO.EndAt;
+            existingEvent.StartAt = eventDTO.StartAt!.Value.ToUniversalTime();
+            existingEvent.EndAt = eventDTO.EndAt!.Value.ToUniversalTime();
             
             await _repository.UpdateAsync(existingEvent, cancellationToken);
             return true;

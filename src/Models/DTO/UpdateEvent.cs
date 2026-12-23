@@ -2,15 +2,15 @@
 
 namespace EventManager.Models.DTO
 {
-    public class UpdateEventDTO : IValidatableObject
+    public class UpdateEvent : IValidatableObject
     {
         [Required(AllowEmptyStrings = false, ErrorMessage = "Заголовок обязательный для заполнения")]
         public required string Title { get; set; }
         public string? Description { get; set; }
         [Required(ErrorMessage = "Дата начала обязательна для заполнения")]
-        public required DateTime StartAt { get; set; }
+        public required DateTime? StartAt { get; set; }
         [Required(ErrorMessage = "Дата окончания обязательна для заполнения")]
-        public required DateTime EndAt { get; set; }
+        public required DateTime? EndAt { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

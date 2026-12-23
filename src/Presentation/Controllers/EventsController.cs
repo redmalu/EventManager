@@ -47,14 +47,14 @@ namespace EventManager.Presentation.Controllers
 
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
-        public async Task<IActionResult> Post(CreateEventDTO eventDTO, CancellationToken cancellationToken) 
+        public async Task<IActionResult> Post(CreateEvent eventDTO, CancellationToken cancellationToken) 
         {
             var currentEvent = await _eventService.CreateEventAsync(eventDTO, cancellationToken);
             return CreatedAtAction(nameof(Get), new { id = currentEvent.Id }, currentEvent);
         }
         
         [HttpPut("{id}")]
-        public async Task<IActionResult> Put(Guid id, UpdateEventDTO eventDTO, CancellationToken cancellationToken) 
+        public async Task<IActionResult> Put(Guid id, UpdateEvent eventDTO, CancellationToken cancellationToken) 
         {
             var result = await _eventService.TryUpdateEventAsync(id, eventDTO, cancellationToken);
             return result ? NoContent() : GetProblem404(id);
