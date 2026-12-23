@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Runtime.Serialization;
 
 namespace EventManager.Models
 {
@@ -11,8 +12,12 @@ namespace EventManager.Models
         public required DateTime EndAt { get; set; }
         public int TotalSeats { get; private set; }
         public int AvailableSeats { get; private set; }
-        public int ReservedSeats => TotalSeats - AvailableSeats;
 
+        [IgnoreDataMember]
+        public int ReservedSeats => TotalSeats - AvailableSeats;
+        public List<Booking> Bookings { get; set; }
+
+        private Event() { }
         private Event(int totalSeats)
         {
             TotalSeats = totalSeats;

@@ -2,7 +2,7 @@
 
 namespace EventManager.Models.DTO
 {
-    public class CreateEventDTO : IValidatableObject
+    public class CreateEvent : IValidatableObject
     {
         [Required(AllowEmptyStrings = false, ErrorMessage = "Заголовок обязательный для заполнения")]
         public string Title { get; set; }

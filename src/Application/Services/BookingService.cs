@@ -8,31 +8,38 @@ namespace EventManager.Application.Services
     public class BookingService(IBookingRepository repository, IEventService eventService) : IBookingService
     {
         private readonly IBookingRepository _repository = repository;
+        
         private readonly IEventService _eventService = eventService;
-        private static readonly object _locked = new();
+        
+        private static SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
 
-        public Task<Booking> CreateBookingAsync(Guid eventId, CancellationToken cancellationToken)
+        public async Task<Booking> CreateBookingAsync(Guid eventId, CancellationToken cancellationToken)
         {
-            lock (_locked)
+            semaphore.Wait();
+            try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var @event = _eventService.GetEvent(eventId) ?? throw new NotFoundException($"Событие с id = {eventId} не найдено");
+                var @event = await _eventService.GetEventAsync(eventId, cancellationToken) ?? throw new NotFoundException($"Событие с id = {eventId} не найдено");
                 if (!@event.TryReserveSeats())
                     throw new NoAvailableSeatsException($"No available seats for this event");
 
-                _eventService.Update(@event);
+                await _eventService.UpdateAsync(@event, cancellationToken);
 
                 var booking = Booking.CreatePending(eventId);
-                _repository.Add(booking);
+                await _repository.AddAsync(booking, cancellationToken);
 
-                return Task.FromResult(booking);
+                return booking;
+            }
+            finally
+            {
+                semaphore.Release();
             }
         }
 
-        public Task<Booking?> GetBookingByIdAsync(Guid bookingId, CancellationToken cancellationToken)
+        public async Task<Booking?> GetBookingByIdAsync(Guid bookingId, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(_repository.Get(bookingId));
+            return await _repository.GetAsync(bookingId, cancellationToken);
         }
     }
 }

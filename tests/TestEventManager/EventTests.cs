@@ -1,11 +1,20 @@
-﻿using EventManager.Models;
+﻿using EventManager.Data.DataAccess;
+using EventManager.Models;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel.DataAnnotations;
 
 namespace TestEventManager
 {
     public class EventTests
     {
+        public EventTests()
+        {
+            var dbName = Guid.NewGuid().ToString();
+            var services = new ServiceCollection();
+            services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(dbName));
+        }
         private static Event CreateTestEvent(int totalSeats)
         {
             return Event.Create("Тестовое", null, new DateTime(2026, 12, 12), new DateTime(2026, 12, 13), totalSeats);

@@ -1,4 +1,5 @@
-﻿using System.Runtime.Serialization;
+﻿using Microsoft.AspNetCore.Mvc;
+using System.Runtime.Serialization;
 
 namespace EventManager.Infrastructure.Middlewares
 {
@@ -10,10 +11,6 @@ namespace EventManager.Infrastructure.Middlewares
         }
 
         public NotFoundException(string? message) : base(message)
-        {
-        }
-
-        public NotFoundException(string? message, Exception? innerException) : base(message, innerException)
         {
         }
     }

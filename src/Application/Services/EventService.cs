@@ -1,7 +1,9 @@
 ﻿using EventManager.Application.Services.Interfaces;
 using EventManager.Data;
+using EventManager.Data.DataAccess;
 using EventManager.Models;
 using EventManager.Models.DTO;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventManager.Application.Services
 {
@@ -13,18 +15,18 @@ namespace EventManager.Application.Services
             _repository = repository;
         }
 
-        public Event? GetEvent(Guid id)
+        public async Task<Event?> GetEventAsync(Guid id,CancellationToken cancellationToken)
         {
-            return _repository.GetById(id);
+            return await _repository.GetByIdAsync(id, cancellationToken);
         }
 
-        public EventInfo? GetEventInfo(Guid id)
+        public async Task<EventInfo?> GetEventInfoAsync(Guid id, CancellationToken cancellationToken)
         {
-            var curEvent = GetEvent(id);
+            var curEvent = await GetEventAsync(id, cancellationToken);
             return curEvent != null ? Map(curEvent) : null; 
         }
 
-        public PaginatedResult<EventInfo> GetAllEvents(int page, int pageSize, string? title = null, DateTime? from = null, DateTime? to = null)
+        public async Task<PaginatedResult<EventInfo>> GetAllEventsAsync(int page, int pageSize, string? title = null, DateTime? from = null, DateTime? to = null)
         {
             var filtered = _repository.GetAllQuery();
 
@@ -39,7 +41,7 @@ namespace EventManager.Application.Services
             if(to != null)
                 filtered = filtered.Where(ev => ev.EndAt <= to);
 
-            var list = filtered.ToList();
+            var list = await filtered.ToListAsync();
             int totalCount = list.Count;
             return new PaginatedResult<EventInfo>
             {
@@ -51,16 +53,16 @@ namespace EventManager.Application.Services
             };
         }
 
-        public EventInfo CreateEvent(CreateEventDTO eventDTO)
+        public async Task<EventInfo> CreateEventAsync(CreateEvent eventDTO, CancellationToken cancellationToken)
         {
             var createdEvent = Event.Create(
                 eventDTO.Title,
                 eventDTO.Description,
-                eventDTO.StartAt,
-                eventDTO.EndAt,
+                eventDTO.StartAt.ToUniversalTime(),
+                eventDTO.EndAt.ToUniversalTime(),
                 eventDTO.TotalSeats);
 
-            _repository.Add(createdEvent);
+            await _repository.AddAsync(createdEvent, cancellationToken);
             return Map(createdEvent);
         }
 
@@ -78,28 +80,31 @@ namespace EventManager.Application.Services
             };
         }
 
-        public bool TryUpdateEvent(Guid id, UpdateEventDTO eventDTO)
+        public async Task<bool> TryUpdateEventAsync(Guid id, UpdateEvent eventDTO, CancellationToken cancellationToken)
         {
-            var existingEvent = _repository.GetById(id);
+            var existingEvent = await _repository.GetByIdAsync(id, cancellationToken);
             if (existingEvent == null)
                 return false;
 
             existingEvent.Title = eventDTO.Title;
             existingEvent.Description = eventDTO.Description;
-            existingEvent.StartAt = eventDTO.StartAt;
-            existingEvent.EndAt = eventDTO.EndAt;
-            _repository.Update(existingEvent);
+            existingEvent.StartAt = eventDTO.StartAt!.Value.ToUniversalTime();
+            existingEvent.EndAt = eventDTO.EndAt!.Value.ToUniversalTime();
+            
+            await _repository.UpdateAsync(existingEvent, cancellationToken);
             return true;
         }
 
-        public void Update(Event @event)
+        public async Task UpdateAsync(Event @event, CancellationToken cancellationToken)
         {
-             _repository.Update(@event);
+            await _repository.UpdateAsync(@event, cancellationToken);
         }
 
-        public bool TryDeleteEvent(Guid id)
+        public async Task<bool> TryDeleteEventAsync(Guid id, CancellationToken cancellationToken)
         {
-            return _repository.Remove(id);
+            return await _repository.RemoveAsync(id,cancellationToken);
         }
+
+        
     }
 }

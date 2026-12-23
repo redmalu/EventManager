@@ -2,23 +2,28 @@ using EventManager.Application;
 using EventManager.Application.Services;
 using EventManager.Application.Services.Interfaces;
 using EventManager.Data;
+using EventManager.Data.DataAccess;
 using EventManager.Infrastructure.Middlewares;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
-builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add( new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 
 builder.Services.AddScoped<IEventService, EventService>();
-builder.Services.AddScoped<IEventRepository, MemoryEventRepository>();
+builder.Services.AddScoped<IEventRepository, DBEventRepository>();
 builder.Services.AddScoped<IBookingService, BookingService>();
-builder.Services.AddScoped<IBookingRepository, MemoryBookingRepository>();
+builder.Services.AddScoped<IBookingRepository, DBBookingRepository>();
+
 builder.Services.AddHostedService<BookingProcessor>();
+
+builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddCors(options =>
 {
@@ -30,16 +35,18 @@ builder.Services.AddCors(options =>
     });
 });
 builder.Services.AddProblemDetails();
-var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+var app = builder.Build();
+app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated();
 }
 
-app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+app.MapOpenApi();
+app.UseSwaggerUI(c => c.SwaggerEndpoint("/openapi/v1.json", "Open Api V1"));
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");

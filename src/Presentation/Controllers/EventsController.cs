@@ -28,43 +28,43 @@ namespace EventManager.Presentation.Controllers
         }
 
         [HttpGet]
-        public ActionResult<PaginatedResult<EventInfo>> GetAll(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
+        public async Task<ActionResult<PaginatedResult<EventInfo>>> GetAll(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
         {
             if (page < 1)
                 return GetProblem400("Номер страницы не должен быть меньше 1");
             else if ((pageSize < 5 || pageSize > 100))
                 return GetProblem400("Размер страницы не должен быть меньше 5 и больше 100");
 
-            return Ok(_eventService.GetAllEvents(page, pageSize, title, from, to));
+            return Ok( await _eventService.GetAllEventsAsync(page, pageSize, title, from, to));
         }
 
         [HttpGet("{id}")]
-        public ActionResult<EventInfo> Get(Guid id)
+        public async Task<ActionResult<EventInfo>> Get(Guid id, CancellationToken cancellationToken)
         {
-            var _event = _eventService.GetEventInfo(id);
+            var _event = await _eventService.GetEventInfoAsync(id, cancellationToken);
             return _event == null ? GetProblem404(id) : Ok(_event);
         }
 
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
-        public IActionResult Post(CreateEventDTO eventDTO) 
+        public async Task<IActionResult> Post(CreateEvent eventDTO, CancellationToken cancellationToken) 
         {
-            var currentEvent = _eventService.CreateEvent(eventDTO);
+            var currentEvent = await _eventService.CreateEventAsync(eventDTO, cancellationToken);
             return CreatedAtAction(nameof(Get), new { id = currentEvent.Id }, currentEvent);
         }
         
         [HttpPut("{id}")]
-        public IActionResult Put(Guid id, UpdateEventDTO eventDTO) 
+        public async Task<IActionResult> Put(Guid id, UpdateEvent eventDTO, CancellationToken cancellationToken) 
         {
-            var result = _eventService.TryUpdateEvent(id, eventDTO);
+            var result = await _eventService.TryUpdateEventAsync(id, eventDTO, cancellationToken);
             return result ? NoContent() : GetProblem404(id);
         }
 
         
         [HttpDelete("{id}")]
-        public IActionResult Delete(Guid id) 
+        public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) 
         {
-            var result = _eventService.TryDeleteEvent(id);
+            var result = await _eventService.TryDeleteEventAsync(id, cancellationToken);
             return result ? NoContent() : GetProblem404(id);
         }
     }
